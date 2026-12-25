@@ -12,6 +12,7 @@ eingerichtet ist, und verschwindet wieder, wenn du sie entfernst.
 | Fernseher | Samsung Smart TV eingerichtet ist |
 | Receiver | Denon AVR eingerichtet ist |
 | Echo | Alexa Devices oder Alexa Media Player eingerichtet ist |
+| Toniebox | [Toniebox](https://github.com/git4sim/HA-Toniebox) (`toniebox`) eingerichtet ist |
 | Transit | FordPass eingerichtet ist |
 | Wasser (Grünbeck) | Grünbeck Cloud (`gruenbeck_cloud`) eingerichtet ist |
 | Abfall | Waste Collection Schedule (`waste_collection_schedule`) eingerichtet ist – über die Oberfläche oder per YAML |
