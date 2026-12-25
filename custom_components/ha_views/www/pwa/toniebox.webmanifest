@@ -1,0 +1,31 @@
+{
+  "id": "/ha_views/toniebox.html",
+  "name": "Toniebox",
+  "short_name": "Toniebox",
+  "lang": "de",
+  "start_url": "../toniebox.html",
+  "scope": "../toniebox.html",
+  "display": "standalone",
+  "background_color": "#ECEFF4",
+  "theme_color": "#ECEFF4",
+  "icons": [
+    {
+      "src": "toniebox-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "toniebox-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "toniebox-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
