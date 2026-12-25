@@ -4,6 +4,9 @@ Neue Einträge oben. Die Überschrift `## <Version>` muss zu `version` in
 `custom_components/ha_views/manifest.json` passen – der Abschnitt wird beim Release
 automatisch als Beschreibung übernommen.
 
+## 1.9.0
+- Toniebox: auch gekaufte Tonies anzeigen (Cover, Kapitel, Laufzeit, aktuelle Box) mit Umschalter Alle/Kreativ/Gekauft.
+
 ## 1.8.0
 - Neue Ansicht **Toniebox** (Integration HA-Toniebox): Wiedergabe, Lautstärke, Kapitel, Schlaftimer und Schalter je
   Box sowie Kapitel der Kreativ-Tonies sortieren und löschen.
