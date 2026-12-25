@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="pwa/toniebox.webmanifest">
+<meta name="theme-color" content="#ECEFF4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10151F" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="pwa/toniebox-192.png">
+<script src="ha-token.js"></script>
+<script src="ha-views.js"></script>
+<title>Toniebox</title>
+<link rel="icon" href="pwa/toniebox-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ECEFF4; --surface:#FFFFFF; --surface-2:#F4F6FA; --ink:#14213D; --muted:#5A6781; --line:#D5DBE6;
+  --accent:#1B4FA0; --accent-ink:#FFFFFF; --accent-soft:#DCE6F6; --ring:#1FA7C9;
+  --ok:#2E8B57; --warn:#B7790A; --bad:#C23B3B;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#10151F; --surface:#1A2130; --surface-2:#212A3B; --ink:#E5EAF3; --muted:#95A1B8; --line:#2C3749;
+    --accent:#6E9BEA; --accent-ink:#0C1830; --accent-soft:#1E2F4F; --ring:#4CC8E6; --ok:#4CC282; --warn:#E3A93A; --bad:#EF6B6B; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10151F; --surface:#1A2130; --surface-2:#212A3B; --ink:#E5EAF3; --muted:#95A1B8; --line:#2C3749;
+  --accent:#6E9BEA; --accent-ink:#0C1830; --accent-soft:#1E2F4F; --ring:#4CC8E6; --ok:#4CC282; --warn:#E3A93A; --bad:#EF6B6B; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button,a,select,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+
+header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:start;margin-bottom:16px}
+h1{margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.meta{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap:6px;margin-top:3px}
+.meta i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.meta.on i{background:var(--ok)} .meta.err i{background:var(--bad)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.icon{width:40px;padding:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:20px;height:20px;flex:none}
+.btn:active:not(:disabled){transform:scale(.96)}
+@media (hover:hover){.btn:hover{border-color:var(--muted)} .dev:hover{border-color:var(--muted)}}
+
+section{margin-top:22px}
+section:first-child{margin-top:0}
+section > h2{font-size:1.05rem;font-weight:800;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+section > h2 small{margin-left:auto;font-size:.8rem;color:var(--muted);font-weight:600}
+
+/* Jetzt läuft */
+.playing{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:12px}
+.now{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.cover{width:100%;aspect-ratio:1;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover svg{width:44%;height:44%}
+.ninfo{min-width:0;display:grid;gap:2px}
+.ninfo .dn{font-size:.8rem;font-weight:700;color:var(--ring);display:flex;align-items:center;gap:6px}
+.ninfo .dn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 25%,transparent)}
+.ninfo .dn.ps{color:var(--muted)} .ninfo .dn.ps::before{background:var(--muted);box-shadow:none}
+.ninfo .ti{font-size:1.15rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ninfo .ar{color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ring);transition:width 1s linear}
+.ctrl{grid-column:1/-1;display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:8px;align-items:center}
+.ctrl .btn{width:48px;height:48px;padding:0;border-radius:50%}
+.ctrl .btn.primary{width:56px;height:56px}
+.ctrl .btn svg{width:22px;height:22px}
+.vol{display:grid;grid-template-columns:auto minmax(0,1fr) 3ch;gap:8px;align-items:center;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.vol button{border:0;background:none;color:var(--muted);padding:6px;cursor:pointer;display:grid;place-items:center;border-radius:8px}
+.vol button svg{width:20px;height:20px}
+.vol button.m{color:var(--bad)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--accent);margin-top:-8px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+input[type=range]:disabled{opacity:.4}
+
+/* Alle Geräte */
+.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.dev{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.dev .top{display:flex;align-items:center;gap:12px}
+.dev .ic{width:44px;height:44px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;color:var(--muted);flex:none;overflow:hidden}
+.dev .ic img{width:100%;height:100%;object-fit:cover}
+.dev .ic svg{width:24px;height:24px}
+.dev .tx{flex:1;min-width:0}
+.dev .tx b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev .tx span{display:block;color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev .pp{width:44px;height:44px;border-radius:50%;padding:0;flex:none}
+.dev.off{opacity:.55}
+.dev.off .vol{display:none}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:36px 20px;text-align:center;color:var(--muted)}
+.empty .btn{margin-top:12px}
+
+dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:14px;width:min(520px,calc(100% - 24px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(8,14,26,.5)}
+.dh{display:flex;gap:12px;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;flex:1;font-size:1.15rem}
+.dh p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+.db{padding:16px 20px 20px;display:grid;gap:14px}
+.field{display:grid;gap:5px}
+.field label{font-size:.85rem;font-weight:600}
+.field input{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;width:100%}
+.hl{display:grid;gap:6px;max-height:40vh;overflow:auto}
+.hl label{display:flex;gap:10px;align-items:center;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.hl input{width:20px;height:20px;accent-color:var(--accent)}
+.hl small{color:var(--muted);font-weight:500;margin-left:auto;font-size:.75rem}
+.hint{font-size:.8rem;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:50;max-width:calc(100% - 32px)}
+.toast.err{background:var(--bad);color:#fff}
+
+@media (max-width:640px){
+  .wrap{padding:12px 12px 32px}
+  input,select,textarea{font-size:16px!important}
+  h1{font-size:1.35rem}
+  .btn{min-height:44px} .btn.icon{width:44px;height:44px}
+  .now{grid-template-columns:88px minmax(0,1fr);gap:12px;padding:12px;border-radius:16px}
+  .ninfo .ti{font-size:1.02rem}
+  .ctrl{grid-template-columns:auto auto auto minmax(0,1fr);gap:6px}
+  .ctrl .btn{width:44px;height:44px} .ctrl .btn.primary{width:52px;height:52px}
+  .vol{grid-template-columns:auto minmax(0,1fr) 3ch;gap:4px}
+  .devs{grid-template-columns:1fr;gap:8px}
+  section{margin-top:18px}
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:92%;padding-bottom:env(safe-area-inset-bottom,0px)}
+  dialog[open]{animation:sheet .22s ease-out}
+  dialog::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
+  .dh{padding:12px 16px 10px} .db{padding:14px 16px 20px}
+}
+@keyframes sheet{from{transform:translateY(48px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){dialog[open]{animation:none!important}.bar i{transition:none}}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;align-items:center;color:var(--muted);font-size:.85rem}
+.chips .btn.on{background:var(--accent-soft);border-color:var(--accent)}
+details{grid-column:1/-1;min-width:0} summary{cursor:pointer;font-weight:700;padding:6px 0}
+.ch{display:flex;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ch span{flex:1;min-width:0;overflow-wrap:anywhere} .ch small{color:var(--muted)}
+.ch .btn{min-height:36px;padding:4px 10px} .ch.cur span{font-weight:800;color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Toniebox</h1><div class="meta" id="meta"><i></i><span>Nicht verbunden</span></div></div>
+    <button class="btn icon" id="reload" aria-label="Aktualisieren" title="Aktualisieren">↻</button>
+  </header>
+  <main id="main"></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let tt;
+function toast(msg, err){
+  document.querySelector('.toast')?.remove();
+  const el = Object.assign(document.createElement('div'), {className:'toast' + (err ? ' err' : ''), textContent:msg});
+  el.setAttribute('role', 'status'); document.body.append(el);
+  clearTimeout(tt); tt = setTimeout(() => el.remove(), err ? 6000 : 2200);
+}
+
+/* ---------- Anmeldung ----------
+   Die Seite nutzt automatisch die Anmeldung von Home Assistant aus diesem Browser.
+   Optional lässt sich in der Integration („Konfigurieren“) ein festes Token hinterlegen (landet in ha-token.js),
+   dann funktionieren Verknüpfungen außerhalb der HA-Oberfläche ohne Anmeldung (nur im lokalen Netz empfehlenswert). */
+const FIXED_TOKEN = window.HA_FIXED_TOKEN || '';
+
+async function getToken(){
+  if (FIXED_TOKEN) return {token: FIXED_TOKEN, via: 'festes Token'};
+  // 1. Als Dashboard in HA eingebettet (Seitenleiste, Companion-App): Anmeldung der HA-Oberfläche mitbenutzen
+  try {
+    const auth = window.parent !== window && window.parent.document.querySelector('home-assistant')?.hass?.auth;
+    if (auth) { if (auth.expired) await auth.refreshAccessToken(); return {token: auth.accessToken, via: 'HA-Anmeldung'}; }
+  } catch {}
+  // 2. Direkt geöffnet: gespeicherte HA-Anmeldung ("Angemeldet bleiben") verwenden und bei Bedarf erneuern
+  try {
+    const t = JSON.parse(localStorage.getItem('hassTokens'));
+    if (t?.refresh_token) {
+      if (!t.expires || t.expires < Date.now() + 60000) {
+        const r = await fetch((t.hassUrl || location.origin) + '/auth/token', {
+          method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({grant_type: 'refresh_token', client_id: t.clientId || location.origin + '/', refresh_token: t.refresh_token})
+        });
+        if (!r.ok) throw new Error('refresh');
+        const n = await r.json();
+        Object.assign(t, {access_token: n.access_token, expires_in: n.expires_in, expires: Date.now() + n.expires_in * 1000});
+        localStorage.setItem('hassTokens', JSON.stringify(t));
+      }
+      return {token: t.access_token, via: 'HA-Anmeldung'};
+    }
+  } catch {}
+  return null;
+}
+const NO_LOGIN = 'Keine Anmeldung gefunden. Öffne die Seite über die Seitenleiste von Home Assistant oder melde dich in diesem Browser mit „Angemeldet bleiben“ an. Für Verknüpfungen außerhalb der HA-Oberfläche lässt sich in der Integration „Home Assistant Views“ unter „Konfigurieren“ ein festes Zugriffstoken hinterlegen.';
+
+// Die Seite wird von Home Assistant selbst ausgeliefert: Adresse = Herkunft der Seite.
+const cfg = {url: location.origin};
+
+const I = {
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+  next:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+  vol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
+  echo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M6.3 8.5a7 7 0 0 1 11.4 0" stroke-linecap="round"/></svg>'
+};
+
+const S = {boxes:[], tonies:[], byDevice:new Map(), states:new Map(), chapters:new Map(), open:new Set()};
+let ws, msgId = 0, retry; const pending = new Map();
+function setMeta(kind, text){ const m = $('#meta'); m.className = 'meta ' + kind; m.querySelector('span').textContent = text; }
+function showError(msg){ $('#main').innerHTML = `<div class="empty">${esc(msg)}<br><button class="btn primary" data-act="connect">Erneut versuchen</button></div>`; }
+
+async function connect(){
+  clearTimeout(retry);
+  if (ws) { ws.onclose = null; ws.close(); }
+  setMeta('', 'Verbinde …');
+  const auth = await getToken();
+  if (!auth) { setMeta('err', 'Nicht angemeldet'); showError(NO_LOGIN); return; }
+  ws = new WebSocket(cfg.url.replace(/^http/i, 'ws') + '/api/websocket');
+  ws.onmessage = async e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'auth_required') ws.send(JSON.stringify({type:'auth', access_token:auth.token}));
+    else if (m.type === 'auth_invalid') { ws.onclose = null; setMeta('err', 'Anmeldung abgelehnt'); showError('Die Anmeldung wurde abgelehnt.'); }
+    else if (m.type === 'auth_ok') {
+      send({type:'subscribe_events', event_type:'state_changed'}).catch(() => {});
+      try { await loadAll(); } catch (err) { showError(err.message); }
+    }
+    else if (m.type === 'result') { const p = pending.get(m.id); if (p) { pending.delete(m.id); m.success ? p.res(m.result) : p.rej(new Error(m.error?.message || 'Fehler')); } }
+    else if (m.type === 'event') {
+      const {entity_id, new_state} = m.event.data;
+      if (!S.mine?.has(entity_id)) return;
+      const old = S.states.get(entity_id);
+      new_state ? S.states.set(entity_id, new_state) : S.states.delete(entity_id);
+      // andere Figur aufgestellt: Kapitelliste neu holen
+      if (old?.attributes.media_artist !== new_state?.attributes.media_artist) S.chapters.delete(entity_id);
+      scheduleRender();
+    }
+  };
+  ws.onclose = () => { setMeta('err', 'Verbindung verloren, neuer Versuch …'); retry = setTimeout(connect, 5000); };
+}
+function send(msg){
+  return new Promise((res, rej) => {
+    if (!ws || ws.readyState !== 1) return rej(new Error('Nicht verbunden'));
+    const id = ++msgId; pending.set(id, {res, rej}); ws.send(JSON.stringify({...msg, id}));
+  });
+}
+const call = (domain, service, data) => send({type:'call_service', domain, service, service_data:data}).catch(e => toast(e.message, true));
+
+async function loadAll(){
+  const [devices, entities, states] = await Promise.all([
+    send({type:'config/device_registry/list'}), send({type:'config/entity_registry/list'}), send({type:'get_states'})]);
+  const mine = entities.filter(e => e.platform === 'toniebox' && !e.disabled_by);
+  S.mine = new Set(mine.map(e => e.entity_id));
+  S.states = new Map(states.filter(s => S.mine.has(s.entity_id)).map(s => [s.entity_id, s]));
+  S.byDevice = new Map();
+  for (const e of mine) (S.byDevice.get(e.device_id) || S.byDevice.set(e.device_id, []).get(e.device_id)).push(e);
+  const names = new Map(devices.map(d => [d.id, d.name_by_user || d.name]));
+  const players = mine.filter(e => e.entity_id.startsWith('media_player.'))
+    .map(e => ({id:e.entity_id, dev:e.device_id, name:names.get(e.device_id) || e.entity_id}))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const attr = p => S.states.get(p.id)?.attributes || {};
+  S.boxes = players.filter(p => attr(p).toniebox_id);
+  S.tonies = players.filter(p => attr(p).tonie_id);
+  setMeta('on', `${S.boxes.length} ${S.boxes.length === 1 ? 'Box' : 'Boxen'}, ${S.tonies.length} Kreativ-Tonies`);
+  render();
+}
+
+const F = {PAUSE:1, VOL_SET:4, PREV:16, NEXT:32, OFF:256, PLAY:16384, BROWSE:131072};
+const has = (s, f) => ((s?.attributes.supported_features || 0) & f) === f;
+const pic = s => { const p = s?.attributes.entity_picture; return p ? (p.startsWith('http') ? p : cfg.url + p) : ''; };
+const mmss = sec => { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const ent = (dev, domain, key) => (S.byDevice.get(dev) || []).find(e => e.entity_id.startsWith(domain + '.') && e.translation_key === key);
+const val = (dev, domain, key) => { const e = ent(dev, domain, key), s = e && S.states.get(e.entity_id); return s && !['unknown','unavailable'].includes(s.state) ? s : null; };
+const btn = (act, id, label, extra = '') => `<button class="btn" data-act="${act}" data-id="${esc(id)}" ${extra}>${label}</button>`;
+const cover = s => `<div class="cover">${pic(s) ? `<img src="${esc(pic(s))}" alt="">` : '🧸'}</div>`;
+
+async function loadChapters(id){
+  S.chapters.set(id, []);
+  try {
+    const r = await send({type:'media_player/browse_media', entity_id:id});
+    S.chapters.set(id, r.children || []); scheduleRender();
+  } catch {}
+}
+
+function boxHTML(b){
+  const s = S.states.get(b.id); if (!s) return '';
+  const a = s.attributes, playing = s.state === 'playing', off = s.state === 'unavailable';
+  const bat = val(b.dev, 'sensor', 'battery'), timer = val(b.dev, 'binary_sensor', 'sleeptimer_active');
+  const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null;
+  if (has(s, F.BROWSE) && !S.chapters.has(b.id)) loadChapters(b.id);
+  const chapters = S.chapters.get(b.id) || [];
+  const switches = (S.byDevice.get(b.dev) || []).filter(e => e.entity_id.startsWith('switch.') && S.states.has(e.entity_id));
+  const dur = +a.media_duration;
+  let pos = +a.media_position || 0;
+  if (playing && a.media_position_updated_at) pos = Math.min(dur, pos + (Date.now() - Date.parse(a.media_position_updated_at)) / 1000);
+  return `<article class="now">${cover(s)}
+    <div class="ninfo">
+      <div class="dn ${playing ? '' : 'ps'}">${esc(b.name)}${bat ? ` · 🔋 ${esc(bat.state)} %` : ''}</div>
+      <div class="ti">${esc(a.media_title || (off ? 'Offline' : 'Keine Figur aufgestellt'))}</div>
+      <div class="ar">${esc(a.media_artist || '')}</div>
+      ${dur ? `<div class="prog"><span>${mmss(pos)}</span><div class="bar"><i style="width:${Math.min(100, pos / dur * 100)}%"></i></div><span>${mmss(dur)}</span></div>` : ''}
+    </div>
+    ${has(s, F.PLAY) && !off ? `<div class="ctrl">
+      ${btn('prev', b.id, I.prev, 'aria-label="Zurück"')}
+      <button class="btn primary" data-act="${playing ? 'pause' : 'play'}" data-id="${esc(b.id)}" aria-label="${playing ? 'Pause' : 'Abspielen'}">${playing ? I.pause : I.play}</button>
+      ${btn('next', b.id, I.next, 'aria-label="Weiter"')}
+      ${vol != null ? `<div class="vol">${I.vol}<input type="range" min="0" max="100" value="${vol}" style="--p:${vol}%" data-vol="${esc(b.id)}" aria-label="Lautstärke"><span>${vol}</span></div>` : ''}
+    </div>
+    <div class="chips">Schlaftimer:
+      ${[15, 30, 45, 60].map(m => btn('timer', b.id, m + ' min', `data-min="${m}"`)).join('')}
+      ${timer?.state === 'on' ? btn('timer', b.id, 'Timer aus', 'data-min="0"') : ''}
+      ${has(s, F.OFF) ? btn('sleep', b.id, 'Jetzt schlafen') : ''}
+    </div>` : ''}
+    ${chapters.length ? `<details data-key="${esc(b.id)}" ${S.open.has(b.id) ? 'open' : ''}><summary>Kapitel (${chapters.length})</summary>
+      ${chapters.map((c, i) => `<div class="ch ${i + 1 === a.current_chapter ? 'cur' : ''}"><span>${i + 1}. ${esc(c.title.replace(/^▶ /, ''))}</span>${btn('jump', b.id, '▶', `data-ch="${esc(c.media_content_id)}" aria-label="Abspielen"`)}</div>`).join('')}
+    </details>` : ''}
+    ${switches.length ? `<div class="chips">${switches.map(e => { const st = S.states.get(e.entity_id), n = (st.attributes.friendly_name || e.entity_id).replace(b.name + ' ', '');
+      return btn('toggle', e.entity_id, esc(n) + (st.state === 'on' ? ': an' : ': aus'), st.state === 'on' ? 'style="background:var(--accent-soft)"' : ''); }).join('')}</div>` : ''}
+  </article>`;
+}
+
+function tonieHTML(t){
+  const s = S.states.get(t.id); if (!s) return '';
+  const a = s.attributes, ch = a.chapters || [];
+  return `<article class="now">${cover(s)}
+    <div class="ninfo"><div class="ti">${esc(t.name)}</div>
+      <div class="ar">${ch.length} Kapitel · ${Math.round(a.total_minutes || 0)} min${a.transcoding ? ' · wird verarbeitet …' : ''}</div></div>
+    <details data-key="${esc(t.id)}" ${S.open.has(t.id) ? 'open' : ''}><summary>Kapitel bearbeiten</summary>
+      <div class="chips">${btn('sort', t.id, 'Nach Titel', 'data-by="title"')}${btn('sort', t.id, 'Mischen', 'data-by="random"')}</div>
+      ${ch.map((c, i) => `<div class="ch"><span>${esc(c.title)} <small>${mmss(c.duration_seconds)}</small></span>
+        ${btn('move', t.id, '↑', `data-ch="${esc(c.id)}" data-dir="up" aria-label="Nach oben" ${i ? '' : 'disabled'}`)}
+        ${btn('move', t.id, '↓', `data-ch="${esc(c.id)}" data-dir="down" aria-label="Nach unten" ${i < ch.length - 1 ? '' : 'disabled'}`)}
+        ${btn('remove', t.id, '✕', `data-ch="${esc(c.id)}" data-title="${esc(c.title)}" aria-label="Löschen"`)}</div>`).join('')}
+    </details>
+  </article>`;
+}
+
+let rt, dragging = false;
+function scheduleRender(){ clearTimeout(rt); rt = setTimeout(render, 200); }
+function render(){
+  if (dragging) return;
+  const sec = (title, list, fn) => list.length ? `<section><h2>${title}</h2><div class="playing">${list.map(fn).join('')}</div></section>` : '';
+  $('#main').innerHTML = sec('Tonieboxen', S.boxes, boxHTML) + sec('Kreativ-Tonies', S.tonies, tonieHTML)
+    || '<div class="empty">Keine Toniebox gefunden. Ist die Integration „Toniebox“ eingerichtet?</div>';
+}
+
+$('#main').addEventListener('toggle', e => { const k = e.target.dataset.key; if (k) S.open[e.target.open ? 'add' : 'delete'](k); }, true);
+$('#main').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const {act, id, ch, by, dir, min, title} = b.dataset, t = {entity_id:id};
+  const media = {play:'media_play', pause:'media_pause', prev:'media_previous_track', next:'media_next_track', sleep:'turn_off'};
+  if (act === 'connect') connect();
+  else if (media[act]) call('media_player', media[act], t);
+  else if (act === 'jump') call('media_player', 'play_media', {...t, media_content_type:'music', media_content_id:ch});
+  else if (act === 'toggle') call('switch', 'toggle', t);
+  else if (act === 'timer') call('toniebox', 'sleeptimer', {...t, minutes:+min}).then(() => toast(+min ? `Schlaftimer: ${min} min` : 'Timer beendet'));
+  else if (act === 'sort') { if (confirm('Reihenfolge wirklich ändern?')) call('toniebox', 'sort_chapters', {...t, sort_by:by}); }
+  else if (act === 'move') call('toniebox', 'move_chapter', {...t, chapter_id:ch, direction:dir});
+  else if (act === 'remove') { if (confirm(`Kapitel „${title}“ wirklich löschen?`)) call('toniebox', 'remove_chapter', {...t, chapter_id:ch}); }
+});
+$('#main').addEventListener('input', e => { if (e.target.dataset.vol) { dragging = true; e.target.style.setProperty('--p', e.target.value + '%'); e.target.nextElementSibling.textContent = e.target.value; } });
+$('#main').addEventListener('change', e => { const id = e.target.dataset.vol; if (id) { dragging = false; call('media_player', 'volume_set', {entity_id:id, volume_level:e.target.value / 100}); } });
+$('#reload').onclick = () => { S.chapters.clear(); connect(); };
+setInterval(() => { if (S.boxes.some(b => S.states.get(b.id)?.state === 'playing')) render(); }, 5000);
+connect();
+</script>
+</body>
+</html>
