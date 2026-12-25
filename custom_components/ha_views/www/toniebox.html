@@ -221,7 +221,7 @@ const I = {
   echo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M6.3 8.5a7 7 0 0 1 11.4 0" stroke-linecap="round"/></svg>'
 };
 
-const S = {boxes:[], tonies:[], byDevice:new Map(), states:new Map(), chapters:new Map(), open:new Set()};
+const S = {boxes:[], tonies:[], bought:[], filter:'all', byDevice:new Map(), states:new Map(), chapters:new Map(), open:new Set()};
 let ws, msgId = 0, retry; const pending = new Map();
 function setMeta(kind, text){ const m = $('#meta'); m.className = 'meta ' + kind; m.querySelector('span').textContent = text; }
 function showError(msg){ $('#main').innerHTML = `<div class="empty">${esc(msg)}<br><button class="btn primary" data-act="connect">Erneut versuchen</button></div>`; }
@@ -277,7 +277,11 @@ async function loadAll(){
   const attr = p => S.states.get(p.id)?.attributes || {};
   S.boxes = players.filter(p => attr(p).toniebox_id);
   S.tonies = players.filter(p => attr(p).tonie_id);
-  setMeta('on', `${S.boxes.length} ${S.boxes.length === 1 ? 'Box' : 'Boxen'}, ${S.tonies.length} Kreativ-Tonies`);
+  // Gekaufte Tonies haben keinen Media Player, nur Sensoren je Gerät
+  S.bought = devices.filter(d => d.model === 'Content Tonie' && S.byDevice.has(d.id))
+    .map(d => ({dev:d.id, name:names.get(d.id) || 'Tonie'}))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  setMeta('on', `${S.boxes.length} ${S.boxes.length === 1 ? 'Box' : 'Boxen'}, ${S.tonies.length + S.bought.length} Tonies`);
   render();
 }
 
@@ -351,12 +355,38 @@ function tonieHTML(t){
   </article>`;
 }
 
+function boughtHTML(t){
+  const any = key => { const e = ent(t.dev, 'sensor', key); return e && S.states.get(e.entity_id); };
+  const img = any('current_box')?.attributes.image_url;
+  const titles = any('chapter_count')?.attributes.chapter_titles || [];
+  const min = val(t.dev, 'sensor', 'total_duration');
+  const active = val(t.dev, 'binary_sensor', 'currently_active')?.state === 'on';
+  const box = val(t.dev, 'sensor', 'current_box');
+  return `<article class="now"><div class="cover">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '🧸'}</div>
+    <div class="ninfo"><div class="ti">${esc(t.name)}</div>
+      <div class="ar">${titles.length} Kapitel${min ? ` · ${Math.round(min.state)} min` : ''}</div>
+      ${active ? `<div class="dn">Steht auf ${esc(box?.state || 'einer Toniebox')}</div>` : ''}</div>
+    ${titles.length ? `<details data-key="${esc(t.dev)}" ${S.open.has(t.dev) ? 'open' : ''}><summary>Kapitel anzeigen</summary>
+      ${titles.map((c, i) => `<div class="ch"><span>${i + 1}. ${esc(c)}</span></div>`).join('')}</details>` : ''}
+  </article>`;
+}
+
+function toniesHTML(){
+  if (!S.tonies.length && !S.bought.length) return '';
+  const f = S.filter;
+  const tabs = [['all', 'Alle', S.tonies.length + S.bought.length], ['creative', 'Kreativ', S.tonies.length], ['bought', 'Gekauft', S.bought.length]];
+  const cards = (f === 'bought' ? '' : S.tonies.map(tonieHTML).join('')) + (f === 'creative' ? '' : S.bought.map(boughtHTML).join(''));
+  return `<section><h2>Tonies</h2>
+    <div class="chips" style="margin-bottom:12px">${tabs.map(([k, l, n]) => `<button class="btn ${f === k ? 'on' : ''}" data-act="filter" data-f="${k}" aria-pressed="${f === k}">${l} (${n})</button>`).join('')}</div>
+    <div class="playing">${cards || '<div class="empty">Keine Tonies in dieser Auswahl.</div>'}</div></section>`;
+}
+
 let rt, dragging = false;
 function scheduleRender(){ clearTimeout(rt); rt = setTimeout(render, 200); }
 function render(){
   if (dragging) return;
   const sec = (title, list, fn) => list.length ? `<section><h2>${title}</h2><div class="playing">${list.map(fn).join('')}</div></section>` : '';
-  $('#main').innerHTML = sec('Tonieboxen', S.boxes, boxHTML) + sec('Kreativ-Tonies', S.tonies, tonieHTML)
+  $('#main').innerHTML = sec('Tonieboxen', S.boxes, boxHTML) + toniesHTML()
     || '<div class="empty">Keine Toniebox gefunden. Ist die Integration „Toniebox“ eingerichtet?</div>';
 }
 
@@ -366,6 +396,7 @@ $('#main').addEventListener('click', e => {
   const {act, id, ch, by, dir, min, title} = b.dataset, t = {entity_id:id};
   const media = {play:'media_play', pause:'media_pause', prev:'media_previous_track', next:'media_next_track', sleep:'turn_off'};
   if (act === 'connect') connect();
+  else if (act === 'filter') { S.filter = b.dataset.f; try { localStorage.setItem('toniebox:filter', S.filter); } catch {} render(); }
   else if (media[act]) call('media_player', media[act], t);
   else if (act === 'jump') call('media_player', 'play_media', {...t, media_content_type:'music', media_content_id:ch});
   else if (act === 'toggle') call('switch', 'toggle', t);
@@ -377,6 +408,7 @@ $('#main').addEventListener('click', e => {
 $('#main').addEventListener('input', e => { if (e.target.dataset.vol) { dragging = true; e.target.style.setProperty('--p', e.target.value + '%'); e.target.nextElementSibling.textContent = e.target.value; } });
 $('#main').addEventListener('change', e => { const id = e.target.dataset.vol; if (id) { dragging = false; call('media_player', 'volume_set', {entity_id:id, volume_level:e.target.value / 100}); } });
 $('#reload').onclick = () => { S.chapters.clear(); connect(); };
+try { S.filter = localStorage.getItem('toniebox:filter') || 'all'; } catch {}
 setInterval(() => { if (S.boxes.some(b => S.states.get(b.id)?.state === 'playing')) render(); }, 5000);
 connect();
 </script>
