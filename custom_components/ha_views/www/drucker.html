@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="pwa/drucker.webmanifest">
+<meta name="theme-color" content="#ECEFF4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10151F" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="pwa/drucker-192.png">
+<script src="ha-token.js"></script>
+<script src="ha-views.js"></script>
+<title>3D-Drucker</title>
+<link rel="icon" href="pwa/drucker-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ECEFF4; --surface:#FFFFFF; --surface-2:#F4F6FA; --ink:#14213D; --muted:#5A6781; --line:#D5DBE6;
+  --accent:#1B4FA0; --accent-ink:#FFFFFF; --accent-soft:#DCE6F6; --hot:#D9622B;
+  --ok:#2E8B57; --warn:#B7790A; --bad:#C23B3B;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#10151F; --surface:#1A2130; --surface-2:#212A3B; --ink:#E5EAF3; --muted:#95A1B8; --line:#2C3749;
+    --accent:#6E9BEA; --accent-ink:#0C1830; --accent-soft:#1E2F4F; --hot:#F08A55; --ok:#4CC282; --warn:#E3A93A; --bad:#EF6B6B; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10151F; --surface:#1A2130; --surface-2:#212A3B; --ink:#E5EAF3; --muted:#95A1B8; --line:#2C3749;
+  --accent:#6E9BEA; --accent-ink:#0C1830; --accent-soft:#1E2F4F; --hot:#F08A55; --ok:#4CC282; --warn:#E3A93A; --bad:#EF6B6B; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button,a,select,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+
+header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+header .t{flex:1;min-width:0}
+h1{margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.meta{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap:6px;margin-top:3px}
+.meta i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.meta.on i{background:var(--ok)} .meta.err i{background:var(--bad)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad)}
+.btn.lit{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn.icon{width:40px;padding:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:20px;height:20px;flex:none}
+.btn:active:not(:disabled){transform:scale(.96)}
+@media (hover:hover){.btn:hover{border-color:var(--muted)} .btn.primary:hover{filter:brightness(1.08)} .stat:not(:disabled):hover{border-color:var(--muted)}}
+
+/* Hauptkarte: Kreis mit Fortschritt, Status, Bedienung */
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center}
+.ring{position:relative;width:180px;height:180px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}
+.ring .track{stroke:var(--accent-soft)}
+.ring .prog{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .8s ease,stroke .3s}
+.hero.done .prog{stroke:var(--ok)} .hero.pause .prog{stroke:var(--warn)} .hero.alarm .prog{stroke:var(--bad)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:1px}
+.ring .mid b{font-size:2.6rem;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.ring .mid b sup{font-size:1rem;font-weight:700;vertical-align:top;margin-left:2px;line-height:1.6}
+.ring .mid small{font-size:.78rem;color:var(--muted);font-weight:700}
+.ring .mid em{font-style:normal;font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ring .mid svg{width:58px;height:58px;transform:none;color:var(--muted);margin:0 auto 2px}
+.hero .info{min-width:0;display:grid;gap:10px}
+.head{display:flex;gap:12px;align-items:center;min-width:0}
+.head > div{min-width:0;flex:1}
+.head img{width:60px;height:60px;border-radius:10px;object-fit:contain;background:var(--surface-2);flex:none}
+.hero h2{margin:0;font-size:1.25rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .model{color:var(--muted);font-size:.85rem;font-weight:600;margin-top:2px}
+.state{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:1.02rem}
+.state::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.run .state{color:var(--accent)} .run .state::before{background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+.pause .state{color:var(--warn)} .pause .state::before{background:var(--warn)}
+.alarm .state{color:var(--bad)} .alarm .state::before{background:var(--bad)}
+.off .state{color:var(--muted)} .off .state::before{background:var(--muted)}
+@keyframes pulse{50%{opacity:.35}}
+.steps{display:flex;gap:4px;margin-top:-2px}
+.steps i{height:4px;flex:1;border-radius:2px;background:var(--accent-soft)}
+.steps i.done{background:var(--accent)}
+.line{color:var(--muted);font-size:.88rem}
+.line b{color:var(--ink);font-weight:700}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.times div{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:9px 12px;min-width:0}
+.times span{display:block;font-size:.75rem;font-weight:700;color:var(--muted)}
+.times b{font-size:1.2rem;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acts{display:flex;gap:10px} .acts .btn{flex:1}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 6px;font-weight:700;font-size:.88rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg button:disabled{cursor:default;opacity:.6}
+.label{font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:-4px}
+
+/* Meldungen */
+.alerts{margin-top:14px;display:grid;gap:8px}
+.alert{background:var(--surface);border:1px solid var(--bad);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.alert b{color:var(--bad)}
+.alert small,.alert p{color:var(--muted);margin:0}
+.alert a{color:var(--accent);font-weight:700}
+.alert.note{border-color:var(--warn)} .alert.note b{color:var(--warn)}
+.alert .acts{margin-top:6px}
+
+/* Kennzahlen */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:4px;align-content:start;text-align:left;min-width:0;color:var(--ink)}
+button.stat{cursor:pointer} button.stat:disabled{cursor:default}
+.stat span{color:var(--muted);font-size:.8rem;font-weight:700}
+.stat strong{font-size:1.45rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
+.stat strong small{font-size:.85rem;font-weight:700;color:var(--muted);margin-left:3px}
+.stat em{font-style:normal;color:var(--muted);font-size:.8rem}
+.stat .bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:4px}
+.stat .bar i{display:block;height:100%;background:var(--hot);border-radius:3px}
+.stat.warn strong{color:var(--warn)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:14px}
+.card-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card-h h2{margin:0;font-size:1.05rem;font-weight:800;flex:1}
+.card-h small{color:var(--muted);font-size:.82rem;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));column-gap:14px;align-items:start}
+
+/* Kamera */
+.view{display:block;width:100%;border:0;padding:0;background:var(--surface-2);border-radius:12px;overflow:hidden;aspect-ratio:16/9;cursor:zoom-in}
+.view img{width:100%;height:100%;object-fit:cover;display:block}
+.noview{aspect-ratio:16/9;border-radius:12px;background:var(--surface-2);display:grid;place-content:center;justify-items:center;gap:12px;color:var(--muted);text-align:center;padding:16px}
+
+/* Filament */
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slot{border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:12px 6px;text-align:center;display:grid;justify-items:center;gap:3px;align-content:start;min-width:0}
+.slot.act{border-color:var(--accent);background:var(--accent-soft)}
+.spool{width:46px;height:46px;border-radius:50%;background:var(--c,transparent);border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);display:grid;place-items:center;margin-bottom:4px}
+.spool::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--surface);border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.slot.empty-s .spool{border-style:dashed;border-color:var(--muted)} .slot.empty-s{color:var(--muted)}
+.slot b{font-size:.88rem;font-weight:800;max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+.slot small{color:var(--muted);font-size:.75rem;font-weight:600;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
+.ext{margin-top:8px;display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:8px 12px}
+.ext.act{border-color:var(--accent);background:var(--accent-soft)}
+.ext .spool{width:32px;height:32px;margin:0;flex:none} .ext .spool::after{width:10px;height:10px}
+.ext div{min-width:0} .ext b{display:block;font-size:.9rem} .ext small{color:var(--muted);font-size:.8rem}
+
+/* Lüfter */
+.fan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:6px 0}
+.fan + .fan{border-top:1px solid var(--line)}
+.fan b{font-weight:600;font-size:.92rem} .fan span{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;font-size:.88rem}
+.fan input{grid-column:1/-1}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--accent);margin-top:-8px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+input[type=range]:disabled{opacity:.4;cursor:default}
+
+/* Temperaturverlauf */
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--muted);font-size:11px;font-family:inherit;font-weight:600}
+.chart path{fill:none;stroke-width:2;stroke-linejoin:round}
+.c-n{stroke:var(--hot)} .c-b{stroke:var(--accent)}
+.leg{display:flex;gap:14px;font-size:.82rem;font-weight:700;color:var(--muted)}
+.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.nodata{color:var(--muted);text-align:center;padding:36px 0}
+
+details.more{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+details.more summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:800;font-size:1.05rem;display:flex;align-items:center;gap:10px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"›";margin-left:auto;font-size:1.4rem;color:var(--muted);transition:transform .2s}
+details.more[open] summary::after{transform:rotate(90deg)}
+details.more .body{padding:0 18px 18px;display:grid;gap:14px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 12px;margin:0;font-size:.92rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-weight:700;overflow-wrap:anywhere}
+.ctl{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;min-height:56px}
+.ctl .n{flex:1;min-width:0;font-weight:600;font-size:.9rem}
+.sw{position:relative;width:48px;height:28px;border-radius:14px;border:0;background:var(--line);cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw[aria-checked="true"]{background:var(--accent)} .sw[aria-checked="true"]::after{transform:translateX(20px)}
+.sw:disabled{opacity:.5}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:36px 20px;text-align:center;color:var(--muted)}
+.empty .btn{margin-top:12px}
+
+dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:14px;width:min(520px,calc(100% - 24px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(8,14,26,.5)}
+dialog.wide{width:min(1280px,calc(100% - 24px));max-width:none}
+dialog.wide img{width:100%;display:block}
+.dh{display:flex;gap:12px;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;flex:1;font-size:1.15rem}
+.dh p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+.db{padding:16px 20px 20px;display:grid;gap:14px}
+.big{font-size:2rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px} .chips .btn{flex:1}
+.hint{font-size:.8rem;color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:50;max-width:calc(100% - 32px)}
+.toast.err{background:var(--bad);color:#fff}
+
+@media (max-width:640px){
+  .wrap{padding:12px 12px 32px}
+  input,select{font-size:16px!important}
+  h1{font-size:1.35rem}
+  .btn{min-height:44px} .btn.icon{width:44px;height:44px}
+  .hero{grid-template-columns:minmax(0,1fr);justify-items:center;padding:18px 16px;gap:16px}
+  .hero .info{width:100%}
+  .ring{width:200px;height:200px}
+  .times{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .times div{padding:8px 9px;border-radius:12px} .times b{font-size:1.02rem}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .stat:last-child:nth-child(odd){grid-column:1/-1}
+  .stat{padding:12px 14px} .stat strong{font-size:1.25rem}
+  .card,details.more{margin-top:10px} .card{padding:14px}
+  dialog:not(.wide){width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:92%;padding-bottom:env(safe-area-inset-bottom,0px)}
+  dialog[open]:not(.wide){animation:sheet .22s ease-out}
+  dialog:not(.wide)::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
+  .dh{padding:12px 16px 10px} .db{padding:14px 16px 20px}
+}
+@keyframes sheet{from{transform:translateY(48px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ring .prog,.sw,.sw::after,dialog[open],.state::before{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="t"><h1>3D-Drucker</h1><div class="meta" id="meta"><i></i><span>Nicht verbunden</span></div></div>
+    <button class="btn icon" id="light" aria-label="Licht im Druckraum" title="Licht im Druckraum" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></button>
+    <button class="btn icon" id="reload" aria-label="Aktualisieren" title="Aktualisieren">↻</button>
+  </header>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const nf = (v, d = 1) => new Intl.NumberFormat('de-DE', {maximumFractionDigits:d}).format(v);
+let tt;
+function toast(msg, err){
+  document.querySelector('.toast')?.remove();
+  const el = Object.assign(document.createElement('div'), {className:'toast' + (err ? ' err' : ''), textContent:msg});
+  el.setAttribute('role', 'status'); document.body.append(el);
+  clearTimeout(tt); tt = setTimeout(() => el.remove(), err ? 6000 : 2500);
+}
+
+/* ---------- Anmeldung (wie bei den anderen Seiten) ---------- */
+const FIXED_TOKEN = window.HA_FIXED_TOKEN || '';
+async function getToken(){
+  if (FIXED_TOKEN) return {token: FIXED_TOKEN, via: 'festes Token'};
+  try {
+    const auth = window.parent !== window && window.parent.document.querySelector('home-assistant')?.hass?.auth;
+    if (auth) { if (auth.expired) await auth.refreshAccessToken(); return {token: auth.accessToken, via: 'HA-Anmeldung'}; }
+  } catch {}
+  try {
+    const t = JSON.parse(localStorage.getItem('hassTokens'));
+    if (t?.refresh_token) {
+      if (!t.expires || t.expires < Date.now() + 60000) {
+        const r = await fetch((t.hassUrl || location.origin) + '/auth/token', {
+          method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({grant_type: 'refresh_token', client_id: t.clientId || location.origin + '/', refresh_token: t.refresh_token})
+        });
+        if (!r.ok) throw new Error('refresh');
+        const n = await r.json();
+        Object.assign(t, {access_token: n.access_token, expires_in: n.expires_in, expires: Date.now() + n.expires_in * 1000});
+        localStorage.setItem('hassTokens', JSON.stringify(t));
+      }
+      return {token: t.access_token, via: 'HA-Anmeldung'};
+    }
+  } catch {}
+  return null;
+}
+const NO_LOGIN = 'Keine Anmeldung gefunden. Öffne die Seite über die Seitenleiste von Home Assistant oder melde dich in diesem Browser mit „Angemeldet bleiben“ an. Für Verknüpfungen außerhalb der HA-Oberfläche lässt sich in der Integration „Home Assistant Views“ unter „Konfigurieren“ ein festes Zugriffstoken hinterlegen.';
+const cfg = {url: location.origin};
+
+const S = {printers:[], devices:[], byDev:new Map(), states:new Map(), mine:new Set(), dev:load('drucker:dev'), tr:{}, hist:null, histFor:null};
+let ws, msgId = 0, retry; const pending = new Map();
+function setMeta(kind, text){ const m = $('#meta'); m.className = 'meta ' + kind; m.querySelector('span').textContent = text; }
+function showError(msg){ $('#light').hidden = true; $('#main').innerHTML = `<div class="empty">${esc(msg)}<br><button class="btn primary" data-act="connect">Erneut versuchen</button></div>`; }
+
+async function connect(){
+  clearTimeout(retry);
+  if (ws) { ws.onclose = null; ws.close(); }
+  for (const p of pending.values()) p.rej(new Error('Verbindung getrennt'));
+  pending.clear();
+  setMeta('', 'Verbinde …');
+  const auth = await getToken();
+  if (!auth) { setMeta('err', 'Nicht angemeldet'); showError(NO_LOGIN); return; }
+  ws = new WebSocket(cfg.url.replace(/^http/i, 'ws') + '/api/websocket');
+  ws.onmessage = async e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'auth_required') ws.send(JSON.stringify({type:'auth', access_token:auth.token}));
+    else if (m.type === 'auth_invalid') { ws.onclose = null; setMeta('err', 'Anmeldung abgelehnt'); showError('Die Anmeldung wurde abgelehnt. Melde dich in Home Assistant neu an.'); }
+    else if (m.type === 'auth_ok') {
+      setMeta('on', 'Verbunden über ' + auth.via);
+      send({type:'subscribe_events', event_type:'state_changed'}).catch(() => {});
+      try { await loadAll(); } catch (err) { showError(err.message); }
+    }
+    else if (m.type === 'result') { const p = pending.get(m.id); if (p) { pending.delete(m.id); m.success ? p.res(m.result) : p.rej(new Error(m.error?.message || 'Fehler')); } }
+    else if (m.type === 'event' && m.event.event_type === 'state_changed') {
+      const {entity_id, new_state} = m.event.data;
+      if (!S.mine.has(entity_id)) return;
+      new_state ? S.states.set(entity_id, new_state) : S.states.delete(entity_id);
+      // Kamerabilder kommen im Sekundentakt: nur das Bild tauschen, nicht die ganze Seite neu aufbauen
+      if (S.cam?.entity_id === entity_id) updateCam(); else scheduleRender();
+    }
+  };
+  ws.onclose = () => { setMeta('err', 'Verbindung verloren, neuer Versuch …'); retry = setTimeout(connect, 5000); };
+}
+function send(msg){
+  return new Promise((res, rej) => {
+    if (!ws || ws.readyState !== 1) return rej(new Error('Nicht verbunden'));
+    const id = ++msgId; pending.set(id, {res, rej}); ws.send(JSON.stringify({...msg, id}));
+  });
+}
+// true, wenn Home Assistant den Befehl angenommen hat
+const call = (domain, service, entity_id, data = {}) => send({type:'call_service', domain, service, service_data:data, target:{entity_id}})
+  .then(() => true, e => { toast(e.message, true); return false; });
+
+const DOMAIN = 'bambu_lab';
+async function loadAll(){
+  const [devices, entities, states] = await Promise.all([
+    send({type:'config/device_registry/list'}), send({type:'config/entity_registry/list'}), send({type:'get_states'})]);
+  const mine = entities.filter(e => e.platform === DOMAIN && !e.disabled_by);
+  S.mine = new Set(mine.map(e => e.entity_id));
+  S.states = new Map(states.filter(s => S.mine.has(s.entity_id)).map(s => [s.entity_id, s]));
+  S.byDev = new Map();
+  for (const e of mine) { if (!S.byDev.has(e.device_id)) S.byDev.set(e.device_id, []); S.byDev.get(e.device_id).push(e); }
+  S.devices = devices.filter(d => S.byDev.has(d.id));
+  // Drucker = Gerät mit Druckstatus; AMS und externe Spule hängen über via_device daran
+  S.printers = S.devices.filter(d => ent(d.id, 'sensor', 'print_status')).sort((a, b) => devName(a).localeCompare(devName(b), 'de'));
+  if (!S.printers.some(d => d.id === S.dev)) S.dev = S.printers[0]?.id;
+  render();
+  loadHistory();
+  // Texte für Arbeitsschritte usw. aus den Übersetzungen der Integration
+  try { S.tr = (await send({type:'frontend/get_translations', language:'de', category:'entity', integration:[DOMAIN]})).resources || {}; render(); } catch {}
+}
+
+/* ---------- Zuordnung der Entitäten über translation_key, unabhängig von Namen und Sprache ---------- */
+const keyOf = e => e.translation_key || '';
+const ent = (dev, dom, key) => (S.byDev.get(dev) || []).find(e => e.entity_id.startsWith(dom + '.') && keyOf(e) === key);
+const all = (dev, dom, key) => (S.byDev.get(dev) || []).filter(e => e.entity_id.startsWith(dom + '.') && (!key || keyOf(e) === key));
+const stOf = e => e && S.states.get(e.entity_id);
+const usable = st => !!st && !['unavailable', 'unknown', ''].includes(st.state);
+const alive = st => !!st && st.state !== 'unavailable'; // Knöpfe stehen auf „unknown“, solange sie nie gedrückt wurden
+const num = st => { const n = parseFloat(st?.state); return usable(st) && Number.isFinite(n) ? n : null; };
+// Der Gerätename der Integration enthält die Seriennummer – angezeigt wird das Modell (oder der selbst vergebene Name)
+function devName(d){
+  if (d.name_by_user) return d.name_by_user;
+  const model = d.model || 'Drucker', same = S.devices.filter(x => x.model === d.model && !x.name_by_user);
+  return same.length > 1 ? `${model} …${String(d.name || '').slice(-4)}` : model;
+}
+
+/* ---------- Texte ---------- */
+const STAGE = {
+  auto_bed_leveling:'Druckbett wird vermessen', bed_level_phase_1:'Druckbett wird vermessen', bed_level_phase_2:'Druckbett wird vermessen',
+  heatbed_preheating:'Druckbett heizt auf', waiting_for_heatbed_temperature:'Druckbett heizt auf', heating_hotend:'Düse heizt auf', heating_chamber:'Druckraum heizt auf',
+  cooling_chamber:'Druckraum kühlt ab', heated_bedcooling:'Druckbett kühlt ab', cooling_nozzle:'Düse kühlt ab',
+  sweeping_xy_mech_mode:'Vibrationen werden kalibriert', calibrating_motor_noise:'Motorgeräusch wird kalibriert',
+  calibrating_extrusion:'Extrusion wird kalibriert', calibrating_extrusion_flow:'Materialfluss wird kalibriert',
+  homing_toolhead:'Druckkopf fährt auf Nullposition', cleaning_nozzle_tip:'Düse wird gereinigt', changing_filament:'Filament wird gewechselt',
+  filament_loading:'Filament wird geladen', filament_unloading:'Filament wird entladen', inspecting_first_layer:'Erste Schicht wird geprüft',
+  paused_user:'Vom Benutzer pausiert', paused_filament_runout:'Filament ist leer', paused_front_cover_falling:'Abdeckung am Druckkopf hat sich gelöst',
+  paused_first_layer_error:'Fehler in der ersten Schicht', paused_nozzle_clog:'Düse ist verstopft', paused_ams_lost:'Verbindung zum AMS verloren',
+  paused_user_gcode:'Pause aus der Druckdatei', m400_pause:'Pause'
+};
+const trans = (key, v) => S.tr[`component.${DOMAIN}.entity.sensor.${key}.state.${v}`];
+const stageText = v => STAGE[v] || trans('stage', v) || String(v).replace(/_/g, ' ');
+const SPEED = {silent:'Leise', standard:'Standard', sport:'Sport', ludicrous:'Ludicrous'};
+const NOZZLE = {stainless_steel:'Edelstahl', hardened_steel:'gehärteter Stahl', tungsten_carbide:'Wolframkarbid'};
+const FAN = {part_fan:'Bauteillüfter', left_aux_fan:'Aux-Lüfter', right_aux_fan:'Aux-Lüfter rechts', exhaust_fan:'Abluft', chamber_fan:'Druckraumlüfter'};
+const SWITCH = {camera:'Kamera', prompt_sound:'Signaltöne'};
+
+const FACTOR = {s:1 / 60, min:1, h:60, d:1440};
+const minutes = st => { const n = num(st); return n == null ? null : n * (FACTOR[st.attributes.unit_of_measurement] || 1); };
+function dur(m){
+  m = Math.max(0, Math.round(m));
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), r = m % 60;
+  return d ? `${d} T ${h} h` : h ? `${h} h ${String(r).padStart(2, '0')}` : `${r} min`;
+}
+function when(iso){
+  const t = new Date(iso); if (isNaN(t)) return '–';
+  const time = t.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(t) - day(new Date())) / 864e5);
+  return diff === 0 ? time : diff === 1 ? 'morgen ' + time : diff === -1 ? 'gestern ' + time
+    : t.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'}) + ' ' + time;
+}
+
+/* ---------- Zustand eines Druckers ---------- */
+const RUN = ['running', 'prepare', 'slicing', 'init'];
+function analyze(d){
+  const g = (dom, k) => stOf(ent(d.id, dom, k));
+  const status = g('sensor', 'print_status')?.state, online = g('binary_sensor', 'online');
+  const err = g('binary_sensor', 'print_error'), stage = g('sensor', 'stage');
+  const off = !status || ['offline', 'unavailable', 'unknown'].includes(status) || online?.state === 'off';
+  const kind = off ? 'off' : status === 'failed' ? 'alarm' : status === 'pause' ? 'pause' : RUN.includes(status) ? 'run' : status === 'finish' ? 'done' : 'ok';
+  const file = g('sensor', 'subtask_name'), raw = usable(file) ? file.state : '';
+  const cali = /^auto_cali/i.test(raw);
+  const text = {off:'Offline', alarm:'Druck abgebrochen', pause:'Pausiert', done:'Druck fertig', ok:'Bereit',
+    run: cali ? 'Kalibrierung läuft' : status === 'running' ? 'Druckt' : 'Druck wird vorbereitet'}[kind];
+  // Ab Firmware mit MQTT-Verschlüsselung nimmt der Drucker Befehle nur im Entwicklermodus an (Licht geht immer)
+  const locked = (g('binary_sensor', 'mqtt_encryption')?.state === 'on' && g('binary_sensor', 'developer_lan_mode')?.state === 'off')
+    || g('binary_sensor', 'hybrid_mode_blocks_control')?.state === 'on';
+  return {d, g, kind, text, err, stage, locked, active: kind === 'run' || kind === 'pause',
+    title: cali ? 'Kalibrierung' : raw.replace(/\.(gcode\.3mf|3mf|gcode)$/i, ''), pct: num(g('sensor', 'print_progress'))};
+}
+
+/* ---------- Darstellung ---------- */
+const PRINTER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="2"/><path d="M3.5 7h17M10 7v2.5h4V7M12 9.5V12M7 17.5h10M9.5 17.5V14h5v3.5"/></svg>';
+const abs = p => /^https?:/.test(p) ? p : cfg.url + p;
+const pic = st => { const p = alive(st) && st.attributes.entity_picture; return p ? abs(p) + (p.includes('?') ? '&' : '?') + 'ts=' + encodeURIComponent(st.state) : ''; };
+
+function heroHTML(a){
+  const C = 2 * Math.PI * 80, show = a.active || a.kind === 'done' || a.kind === 'alarm';
+  const p = !show ? 0 : a.kind === 'done' ? 100 : Math.max(0, Math.min(100, a.pct ?? 0));
+  const layer = num(a.g('sensor', 'current_layer')), layers = num(a.g('sensor', 'total_layers'));
+  const cover = show && a.title ? pic(a.g('image', 'cover_image')) : '';
+  const sa = a.stage?.attributes || {}, steps = +sa.total_steps || 0, step = +sa.step || 0;
+  const stage = a.active && usable(a.stage) && !['printing', 'idle', 'unknown'].includes(a.stage.state) ? stageText(a.stage.state) : '';
+  const rem = minutes(a.g('sensor', 'remaining_time')), el = minutes(a.g('sensor', 'print_elapsed_time')), end = a.g('sensor', 'end_time');
+  const times = [];
+  if (a.active) {
+    if (rem != null) times.push(['Noch', dur(rem)]);
+    if (a.kind === 'run' && usable(end)) times.push(['Fertig um', when(end.state)]);
+    if (el != null) times.push(['Läuft seit', dur(el)]);
+  } else if (a.kind === 'done' && usable(end)) times.push(['Fertig seit', when(end.state)]);
+  const B = {pause:ent(a.d.id, 'button', 'pause'), resume:ent(a.d.id, 'button', 'resume'), stop:ent(a.d.id, 'button', 'stop')};
+  const press = (e, act, cls, label) => e ? `<button class="btn ${cls}" data-act="${act}" data-ent="${esc(e.entity_id)}" ${a.locked || !alive(stOf(e)) ? 'disabled' : ''}>${label}</button>` : '';
+  const sp = ent(a.d.id, 'select', 'printing_speed'), spSt = stOf(sp);
+  return `<article class="hero ${a.kind}">
+    <div class="ring" role="img" aria-label="${show ? `Druckfortschritt ${nf(p, 0)} Prozent` : esc(a.text)}">
+      <svg viewBox="0 0 180 180" aria-hidden="true"><circle class="track" cx="90" cy="90" r="80"/>
+        ${p > 0 ? `<circle class="prog" cx="90" cy="90" r="80" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p / 100)}"/>` : ''}</svg>
+      <div class="mid">${show ? `<small>Fortschritt</small><b>${nf(p, 0)}<sup>%</sup></b>${layers > 0 ? `<em>Schicht ${nf(layer ?? 0, 0)}/${nf(layers, 0)}</em>` : ''}` : PRINTER}</div></div>
+    <div class="info">
+      <div class="head">${cover ? `<img src="${esc(cover)}" alt="Vorschau des Modells">` : ''}<div><h2>${esc(show && a.title ? a.title : devName(a.d))}</h2>
+        ${show && a.title ? `<div class="model">${esc(devName(a.d))}</div>` : ''}</div></div>
+      <div class="state">${esc(a.text)}</div>
+      ${stage ? `<div class="line"><b>${esc(stage)}</b>${steps > 1 && step ? ` · Schritt ${step} von ${steps}` : ''}</div>` : ''}
+      ${stage && steps > 1 && step ? `<div class="steps" aria-hidden="true">${Array.from({length:steps}, (_, i) => `<i class="${i < step ? 'done' : ''}"></i>`).join('')}</div>` : ''}
+      ${times.length ? `<div class="times">${times.map(([l, v]) => `<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+      ${a.active ? `<div class="acts">${a.kind === 'pause' ? press(B.resume, 'press', 'primary', 'Fortsetzen') : press(B.pause, 'press', 'primary', 'Pause')}${press(B.stop, 'stop', 'danger', 'Abbrechen')}</div>` : ''}
+      ${a.active && sp ? `<div class="label">Geschwindigkeit</div><div class="seg" role="group" aria-label="Geschwindigkeit">${(spSt?.attributes.options || []).map(o =>
+        `<button data-act="speed" data-ent="${esc(sp.entity_id)}" data-v="${esc(o)}" aria-pressed="${o === spSt.state}" ${a.locked || !usable(spSt) ? 'disabled' : ''}>${esc(SPEED[o] || o)}</button>`).join('')}</div>` : ''}
+    </div></article>`;
+}
+
+const SEV = {fatal:'Schwerwiegend', serious:'Ernst', common:'Hinweis', info:'Info'};
+function alertsHTML(a){
+  const out = [];
+  if (a.err?.state === 'on') out.push(`<div class="alert"><b>${esc(a.err.attributes.error || 'Der Drucker meldet einen Fehler.')}</b>${a.err.attributes.code ? `<small>Code ${esc(a.err.attributes.code)}</small>` : ''}
+    ${(() => { const bs = [['retry_load_filament', 'Erneut versuchen'], ['done_load_filament', 'Filament ist geladen']].map(([k, l]) => [ent(a.d.id, 'button', k), l]).filter(([e]) => alive(stOf(e)));
+      return bs.length ? `<div class="acts">${bs.map(([e, l]) => `<button class="btn" data-act="press" data-ent="${esc(e.entity_id)}" ${a.locked ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''; })()}</div>`);
+  const h = a.g('binary_sensor', 'hms_errors');
+  if (h?.state === 'on') for (let i = 1; i <= (+h.attributes.Count || 0); i++) {
+    const wiki = h.attributes[i + '-Wiki'];
+    out.push(`<div class="alert"><b>${esc(h.attributes[i + '-Error'] || 'Meldung des Druckers')}</b><small>${esc([SEV[h.attributes[i + '-Severity']], h.attributes[i + '-Code']].filter(Boolean).join(' · '))}
+      ${/^https:\/\//.test(wiki || '') ? ` · <a href="${esc(wiki)}" target="_blank" rel="noopener">Hilfe im Bambu-Wiki</a>` : ''}</small></div>`);
+  }
+  if (a.locked && a.kind !== 'off') out.push(`<div class="alert note"><b>Nur Anzeige</b><p>Der Drucker nimmt Befehle von Home Assistant nur im LAN-Modus mit Entwicklermodus an. Das Licht lässt sich trotzdem schalten.</p></div>`);
+  return out.length ? `<div class="alerts">${out.join('')}</div>` : '';
+}
+
+function statsHTML(a){
+  if (a.kind === 'off') return '';
+  const temp = (label, k, tk, nk) => {
+    const v = num(a.g('sensor', k)), t = num(a.g('sensor', tk)), n = ent(a.d.id, 'number', nk);
+    if (v == null) return '';
+    const can = n && !a.locked && usable(stOf(n));
+    return `<button class="stat" ${can ? `data-act="temp" data-ent="${esc(n.entity_id)}" data-label="${label}"` : 'disabled'}><span>${label}</span><strong>${nf(v, 0)}<small>°C</small></strong>
+      <div class="bar"><i style="width:${t > 0 ? Math.min(100, v / t * 100) : 0}%"></i></div><em>${t > 0 ? `Ziel ${nf(t, 0)} °C` : 'Heizung aus'}</em></button>`;
+  };
+  const dual = ent(a.d.id, 'sensor', 'left_nozzle_temp');
+  const w = num(a.g('sensor', 'print_weight')), len = num(a.g('sensor', 'print_length'));
+  return `<div class="stats">
+    ${dual ? temp('Düse links', 'left_nozzle_temp', 'left_target_nozzle_temp') + temp('Düse rechts', 'right_nozzle_temp', 'right_target_nozzle_temp') : temp('Düse', 'nozzle_temp', 'target_nozzle_temp', 'target_nozzle_temperature')}
+    ${temp('Druckbett', 'bed_temp', 'target_bed_temp', 'target_bed_temperature')}
+    ${temp('Druckraum', 'chamber_temp', 'target_chamber_temp', 'target_chamber_temperature')}
+    ${w > 0 && a.kind !== 'ok' ? `<div class="stat"><span>Filament für diesen Druck</span><strong>${nf(w, 0)}<small>g</small></strong>${len > 0 ? `<em>${nf(len, 1)} m</em>` : ''}</div>` : ''}
+  </div>`;
+}
+
+/* Filament: AMS und externe Spule */
+function filament(st){
+  const at = st?.attributes || {};
+  const empty = !usable(st) || at.empty || (!at.type && !at.name);
+  const c = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(at.color || '') ? at.color : '';
+  const rem = at.remain_enabled && +at.remain >= 0 ? `${nf(+at.remain, 0)}\u00a0%` : '';
+  return {empty, color: empty ? '' : c, type: empty ? 'Leer' : at.type || at.name, name: empty || at.name === at.type ? '' : at.name, rem, active: !!at.active};
+}
+function humidity(dev){
+  const h = num(stOf(ent(dev, 'sensor', 'humidity'))), i = num(stOf(ent(dev, 'sensor', 'humidity_index'))), t = num(stOf(ent(dev, 'sensor', 'ams_temp')));
+  // Index der Integration: 1 = trocken … 5 = feucht (wie in Bambu Handy)
+  const word = i == null ? '' : i >= 5 ? 'feucht' : i >= 4 ? 'eher feucht' : i >= 3 ? 'mittel' : 'trocken';
+  return {i, text: [h != null ? `${nf(h, 0)} % ${word}`.trim() : word && `Feuchte: ${word}`, t != null && `${nf(t, 1)} °C`].filter(Boolean).join(' · ')};
+}
+function amsHTML(a){
+  const kids = S.devices.filter(d => d.via_device_id === a.d.id);
+  const ams = kids.filter(d => all(d.id, 'sensor', 'tray').length).sort((x, y) => String(x.name).localeCompare(String(y.name), 'de', {numeric:true}));
+  const ext = kids.flatMap(d => all(d.id, 'sensor', 'external_spool'));
+  if (!ams.length && !ext.length) return '';
+  const extHTML = ext.map(e => { const f = filament(stOf(e));
+    return `<div class="ext ${f.active ? 'act' : ''} ${f.empty ? 'slot-e' : ''}"><div class="spool" style="--c:${f.color || 'transparent'}"></div><div><b>Externe Spule</b><small>${esc(f.empty ? 'nicht belegt' : [f.type, f.name].filter(Boolean).join(' · '))}</small></div></div>`; }).join('');
+  const cards = ams.map((d, i) => {
+    const h = humidity(d.id), stat = stOf(ent(d.id, 'sensor', 'ams_status'));
+    const trays = all(d.id, 'sensor', 'tray').map(e => ({e, st:stOf(e)})).sort((x, y) => (x.st?.attributes.slot || 0) - (y.st?.attributes.slot || 0) || x.e.entity_id.localeCompare(y.e.entity_id, 'de', {numeric:true}));
+    const busy = usable(stat) && !['idle', 'unknown', 'filament_loaded'].includes(stat.state) ? trans('ams_status', stat.state) : '';
+    return `<div class="card"><div class="card-h"><h2>${esc(d.name_by_user || (ams.length > 1 ? `${d.model || 'AMS'} ${i + 1}` : d.model || 'AMS'))}</h2><small>${esc(h.text)}</small></div>
+      <div class="slots">${trays.map(({st}, n) => { const f = filament(st);
+        return `<div class="slot ${f.active ? 'act' : ''} ${f.empty ? 'empty-s' : ''}"><div class="spool" style="--c:${f.color || 'transparent'}"></div><b>${esc(f.type)}</b>
+          ${f.name ? `<small>${esc(f.name)}</small>` : ''}<small>${f.active ? 'aktiv' : 'Platz ' + (st?.attributes.slot || n + 1)}${f.rem ? ' · ' + f.rem : ''}</small></div>`; }).join('')}</div>
+      ${busy ? `<p class="hint" style="margin-top:10px">${esc(busy)} …</p>` : ''}
+      ${h.i >= 4 ? '<p class="hint" style="margin-top:10px">Die Luft im AMS ist feucht. Trockenmittel prüfen oder tauschen.</p>' : ''}
+      ${i === 0 ? extHTML : ''}</div>`;
+  }).join('');
+  return cards || `<div class="card"><div class="card-h"><h2>Filament</h2></div>${extHTML}</div>`;
+}
+
+function fansHTML(a){
+  if (a.kind === 'off') return '';
+  const fans = all(a.d.id, 'fan').filter(e => FAN[keyOf(e)] && alive(stOf(e)));
+  if (!fans.length) return '';
+  const order = Object.keys(FAN); fans.sort((x, y) => order.indexOf(keyOf(x)) - order.indexOf(keyOf(y)));
+  return `<div class="card"><div class="card-h"><h2>Lüfter</h2></div>${fans.map(e => { const v = Math.round(+stOf(e).attributes.percentage || 0), n = FAN[keyOf(e)];
+    return `<div class="fan"><b>${n}</b><span>${v ? v + ' %' : 'aus'}</span><input type="range" min="0" max="100" step="10" value="${v}" style="--p:${v}%" data-fan="${esc(e.entity_id)}" aria-label="${n}" ${a.locked ? 'disabled' : ''}></div>`; }).join('')}
+    ${a.active ? '<p class="hint">Während eines Drucks regelt der Drucker die Lüfter selbst und kann Änderungen überschreiben.</p>' : ''}</div>`;
+}
+
+/* Temperaturverlauf der letzten 3 Stunden */
+const HOURS = 3;
+async function loadHistory(){
+  const n = ent(S.dev, 'sensor', 'nozzle_temp'), b = ent(S.dev, 'sensor', 'bed_temp'), dev = S.dev, ids = [n, b].filter(Boolean).map(e => e.entity_id);
+  if (!ids.length) return;
+  const start = Date.now() - HOURS * 36e5;
+  try {
+    const r = await send({type:'history/history_during_period', start_time:new Date(start).toISOString(), entity_ids:ids, minimal_response:true, no_attributes:true});
+    if (dev !== S.dev) return;
+    const pts = e => e ? (r[e.entity_id] || []).map(x => [Math.max(start, (x.lu ?? x.lc) * 1000), parseFloat(x.s)]) : [];
+    S.hist = {n:pts(n), b:pts(b)}; S.histFor = dev; render();
+  } catch { S.hist = {n:[], b:[]}; S.histFor = dev; render(); }
+}
+function chartHTML(a){
+  const head = `<div class="card-h"><h2>Temperaturen</h2><div class="leg"><span><i style="background:var(--hot)"></i>Düse</span><span><i style="background:var(--accent)"></i>Druckbett</span></div></div>`;
+  if (S.histFor !== a.d.id) return `<div class="card">${head}<div class="nodata">Lade Verlauf …</div></div>`;
+  const now = Date.now(), t0 = now - HOURS * 36e5, series = [['c-n', S.hist.n, num(a.g('sensor', 'nozzle_temp'))], ['c-b', S.hist.b, num(a.g('sensor', 'bed_temp'))]];
+  const vals = series.flatMap(s => s[1].map(p => p[1])).filter(Number.isFinite);
+  if (!vals.length) return `<div class="card">${head}<div class="nodata">Noch keine aufgezeichneten Werte.</div></div>`;
+  const cw = $('#main').clientWidth || 600, W = Math.max(280, (cw > 790 ? (cw - 14) / 2 : cw) - 38), H = 180, pl = 32, pb = 20, pt = 8;
+  const max = Math.max(50, Math.ceil(Math.max(...vals) / 50) * 50), x = t => pl + (W - pl) * (t - t0) / (now - t0), y = v => pt + (H - pt - pb) * (1 - Math.max(0, v) / max);
+  const path = (pts, cur) => { let d = '', pen = false, ly = null;
+    for (const [t, v] of [...pts, ...(cur != null ? [[now, cur]] : [])]) {
+      if (!Number.isFinite(v)) { pen = false; continue; }
+      d += pen ? `H${x(t).toFixed(1)}V${y(v).toFixed(1)}` : `M${x(t).toFixed(1)} ${y(v).toFixed(1)}`; pen = true;
+    } return d; };
+  const hours = []; for (let t = new Date(now).setMinutes(0, 0, 0); t > t0; t -= 36e5) if (x(t) > pl + 14 && x(t) < W - 16) hours.push(t);
+  return `<div class="card">${head}<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatur von Düse und Druckbett in den letzten ${HOURS} Stunden">
+    ${[0, max / 2, max].map(v => `<line class="grid" x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 5}" y="${y(v) + 4}" text-anchor="end">${v}°</text>`).join('')}
+    ${hours.map(t => `<text x="${x(t)}" y="${H - 4}" text-anchor="middle">${new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'})}</text>`).join('')}
+    ${series.map(([c, pts, cur]) => `<path class="${c}" d="${path(pts, cur)}"/>`).join('')}</svg></div>`;
+}
+
+function moreHTML(a){
+  const rows = [], add = (l, v) => { if (v) rows.push(`<dt>${l}</dt><dd>${esc(v)}</dd>`); };
+  const dia = num(a.g('sensor', 'nozzle_diameter')), ty = a.g('sensor', 'nozzle_type'), hrs = minutes(a.g('sensor', 'total_usage_hours')), wifi = num(a.g('sensor', 'wifi_signal'));
+  add('Modell', a.d.model);
+  add('Düse', [dia && nf(dia, 1) + ' mm', usable(ty) && (NOZZLE[ty.state] || trans('nozzle_type', ty.state) || ty.state)].filter(Boolean).join(', '));
+  if (hrs > 0) add('Betriebsstunden', nf(hrs / 60, 0) + ' h');
+  if (wifi != null) add('WLAN', `${nf(wifi, 0)} dBm (${wifi >= -60 ? 'gut' : wifi >= -70 ? 'mittel' : 'schwach'})`);
+  const sd = a.g('sensor', 'sdcard_status'); if (usable(sd)) add('SD-Karte', {normal:'in Ordnung', missing:'fehlt', abnormal:'fehlerhaft', readonly:'schreibgeschützt'}[sd.state] || sd.state);
+  add('Firmware', a.d.sw_version && a.d.sw_version + (a.g('binary_sensor', 'firmware_update')?.state === 'on' ? ' (Update verfügbar)' : ''));
+  const mode = a.g('sensor', 'mqtt_mode'); if (usable(mode)) add('Verbindung', mode.state === 'local' ? 'lokal' : 'Bambu Cloud');
+  const sws = all(a.d.id, 'switch').filter(e => SWITCH[keyOf(e)]);
+  return `<details class="more" ${S.open ? 'open' : ''}><summary>Drucker und Einstellungen</summary><div class="body"><dl class="kv">${rows.join('')}</dl>
+    ${sws.map(e => { const st = stOf(e), n = SWITCH[keyOf(e)]; return `<div class="ctl"><div class="n">${n}</div><button class="sw" role="switch" aria-checked="${st?.state === 'on'}" aria-label="${n}" data-act="switch" data-ent="${esc(e.entity_id)}" ${usable(st) ? '' : 'disabled'}></button></div>`; }).join('')}</div></details>`;
+}
+
+/* ---------- Kamera: eigenes Element, damit das Bild beim Aktualisieren nicht flackert ---------- */
+let camKind = '', camUrl = '', camBusy = 0;
+function camEntity(dev){
+  const list = [ent(dev, 'image', 'p1p_camera'), ent(dev, 'camera', 'camera'), ent(dev, 'camera', 'p1p_camera')].filter(Boolean);
+  return list.find(e => alive(stOf(e))) || list[0];
+}
+function updateCam(){
+  const box = $('#cam'); if (!box) return;
+  const st = stOf(S.cam), sw = ent(S.dev, 'switch', 'camera'), offline = analyze(S.printers.find(p => p.id === S.dev)).kind === 'off';
+  if (!S.cam) { box.innerHTML = ''; camKind = ''; return; }
+  const kind = S.dev + (offline || !st?.attributes.entity_picture || !alive(st) ? (stOf(sw)?.state === 'off' ? ':aus' : ':keins') : ':bild');
+  if (kind !== camKind) {
+    camKind = kind; camUrl = '';
+    box.innerHTML = `<div class="card"><div class="card-h"><h2>Kamera</h2></div>${kind.endsWith(':bild')
+      ? '<button class="view" data-act="zoom" aria-label="Kamerabild vergrößern"><img alt="Kamerabild aus dem Druckraum" hidden></button>'
+      : `<div class="noview">${kind.endsWith(':aus') ? `Die Kamera ist ausgeschaltet.<button class="btn" data-act="switch" data-ent="${esc(sw.entity_id)}">Kamera einschalten</button>` : 'Kein Kamerabild verfügbar.'}</div>`}</div>`;
+  }
+  if (!kind.endsWith(':bild') || document.hidden || Date.now() - camBusy < 5000) return;
+  const url = abs(st.attributes.entity_picture) + '&ts=' + encodeURIComponent(S.cam.entity_id.startsWith('image.') ? st.state : Math.floor(Date.now() / 3000));
+  if (url === camUrl) return;
+  // erst laden, dann tauschen; höchstens ein Bild gleichzeitig
+  camBusy = Date.now(); const im = new Image(), ready = ok => { camBusy = 0; if (!ok || camKind !== kind) return;
+    camUrl = url; document.querySelectorAll('.view img, dialog.wide img').forEach(el => { el.src = url; el.hidden = false; }); };
+  im.onload = () => ready(true); im.onerror = () => ready(false); im.src = url;
+}
+
+let rt, dragging = false;
+function scheduleRender(){ clearTimeout(rt); rt = setTimeout(render, 250); }
+function render(){
+  if (dragging) return;
+  if (!S.printers.length) { showError('Kein Drucker gefunden. Ist die Integration „Bambu Lab“ eingerichtet?'); return; }
+  if (!$('#cam')) { $('#main').innerHTML = '<div id="top"></div><div class="two" id="mid"><div id="cam"></div><div id="ams"></div></div><div id="rest"></div>'; camKind = ''; }
+  const a = analyze(S.printers.find(p => p.id === S.dev));
+  const focus = document.activeElement?.dataset?.act && {...document.activeElement.dataset};
+  $('#top').innerHTML = (S.printers.length > 1 ? `<div class="seg" style="margin-bottom:14px" role="group" aria-label="Drucker">${S.printers.map(d =>
+    `<button data-act="dev" data-v="${esc(d.id)}" aria-pressed="${d.id === S.dev}">${esc(devName(d))}</button>`).join('')}</div>` : '') + heroHTML(a) + alertsHTML(a) + statsHTML(a);
+  $('#ams').innerHTML = amsHTML(a);
+  $('#rest').innerHTML = `<div class="two">${chartHTML(a)}${fansHTML(a)}</div>` + moreHTML(a);
+  S.cam = camEntity(S.dev); updateCam();
+  // Tastaturfokus nach dem Neuaufbau wiederherstellen
+  if (focus && document.activeElement === document.body) [...document.querySelectorAll(`[data-act="${focus.act}"]`)].find(b => b.dataset.ent === focus.ent && b.dataset.v === focus.v)?.focus({preventScroll:true});
+  const l = ent(S.dev, 'light', 'chamber_light') || ent(S.dev, 'light', 'camera_light'), ls = stOf(l), lb = $('#light');
+  lb.hidden = !l; lb.dataset.ent = l?.entity_id || ''; lb.disabled = !usable(ls) || a.kind === 'off';
+  lb.classList.toggle('lit', ls?.state === 'on'); lb.setAttribute('aria-pressed', ls?.state === 'on');
+}
+
+/* ---------- Dialoge ---------- */
+const dlg = $('#dlg');
+function tempDialog(id, label){
+  const st = S.states.get(id), at = st.attributes, v = Math.round(+st.state), bed = /Druckbett/.test(label), room = /Druckraum/.test(label);
+  const presets = (room ? [[0, 'Aus'], [45, '45°'], [60, '60°']] : bed ? [[0, 'Aus'], [55, 'PLA 55°'], [70, 'PETG 70°'], [90, 'ABS 90°']] : [[0, 'Aus'], [220, 'PLA 220°'], [250, 'PETG 250°'], [260, 'ABS 260°']]).filter(p => p[0] <= at.max);
+  const active = analyze(S.printers.find(p => p.id === S.dev)).active;
+  dlg.className = '';
+  dlg.innerHTML = `<div class="dh"><div style="flex:1"><h2>${esc(label)}</h2><p>Zieltemperatur</p></div><button class="btn icon" data-close aria-label="Schließen">✕</button></div>
+    <div class="db"><div class="big" id="tv">${v ? v + ' °C' : 'Aus'}</div>
+      <input type="range" id="tr" min="${at.min}" max="${at.max}" step="${at.step || 1}" value="${v}" style="--p:${v / at.max * 100}%" aria-label="Zieltemperatur">
+      <div class="chips">${presets.map(([p, l]) => `<button class="btn" data-preset="${p}">${l}</button>`).join('')}</div>
+      <p class="hint">${active ? 'Es läuft gerade ein Druck. Eine andere Temperatur kann ihn beschädigen.' : 'Der Drucker heizt sofort auf. Nicht unbeaufsichtigt heizen lassen.'}</p>
+      <button class="btn primary" data-set="${esc(id)}">Übernehmen</button></div>`;
+  dlg.showModal();
+}
+const setT = v => { const r = $('#tr'); r.value = v; r.style.setProperty('--p', r.value / r.max * 100 + '%'); $('#tv').textContent = +r.value ? r.value + ' °C' : 'Aus'; };
+dlg.addEventListener('input', e => { if (e.target.id === 'tr') setT(e.target.value); });
+dlg.addEventListener('click', async e => {
+  if (e.target === dlg || e.target.closest('[data-close]') || dlg.classList.contains('wide')) return dlg.close();
+  const p = e.target.closest('[data-preset]'), s = e.target.closest('[data-set]');
+  if (p) setT(p.dataset.preset);
+  if (s) { const v = +$('#tr').value; s.disabled = true; if (await call('number', 'set_value', s.dataset.set, {value:v})) toast(v ? `Zieltemperatur: ${v} °C` : 'Heizung aus'); dlg.close(); }
+});
+
+/* ---------- Bedienung ---------- */
+$('#main').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const {act, ent:id, v, label} = b.dataset;
+  if (act === 'connect') connect();
+  else if (act === 'dev') { S.dev = v; save('drucker:dev', v); render(); loadHistory(); }
+  else if (act === 'temp') tempDialog(id, label);
+  else if (act === 'zoom') { if (camUrl) { dlg.className = 'wide'; dlg.innerHTML = `<img src="${esc(camUrl)}" alt="Kamerabild aus dem Druckraum">`; dlg.showModal(); } }
+  else if (act === 'stop') { if (confirm('Druck wirklich abbrechen? Er lässt sich danach nicht fortsetzen.')) { b.disabled = true; if (await call('button', 'press', id)) toast('Abbruch gesendet'); } }
+  else if (act === 'press') { b.disabled = true; if (await call('button', 'press', id)) toast('Befehl gesendet'); else scheduleRender(); }
+  else if (act === 'speed') { if (await call('select', 'select_option', id, {option:v})) toast('Geschwindigkeit: ' + (SPEED[v] || v)); }
+  else if (act === 'switch') call('switch', 'toggle', id);
+});
+$('#main').addEventListener('toggle', e => { if (e.target.matches('details.more')) S.open = e.target.open; }, true);
+$('#main').addEventListener('input', e => { if (e.target.dataset.fan) { dragging = true; e.target.style.setProperty('--p', e.target.value + '%'); e.target.previousElementSibling.textContent = +e.target.value ? e.target.value + ' %' : 'aus'; } });
+$('#main').addEventListener('change', async e => { const id = e.target.dataset.fan; if (!id) return; await call('fan', 'set_percentage', id, {percentage:+e.target.value}); dragging = false; setTimeout(render, 1500); });
+$('#light').onclick = e => call('light', 'toggle', e.currentTarget.dataset.ent);
+$('#reload').onclick = async () => { const r = ent(S.dev, 'button', 'refresh'); if (ws?.readyState === 1 && alive(stOf(r))) await call('button', 'press', r.entity_id); connect(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.printers.length) updateCam(); });
+setInterval(() => { if (S.cam?.entity_id.startsWith('camera.') && ws?.readyState === 1) updateCam(); }, 3000);
+setInterval(() => { if (!document.hidden && S.printers.length && ws?.readyState === 1) loadHistory(); }, 300000);
+connect();
+</script>
+</body>
+</html>
