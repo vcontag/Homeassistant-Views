@@ -62,6 +62,7 @@ VIEWS: tuple[View, ...] = (
         domains=("alexa_devices", "alexa_media"),
     ),
     View("toniebox", "toniebox.html", "Toniebox", "mdi:teddy-bear", domains=("toniebox",)),
+    View("drucker", "drucker.html", "3D-Drucker", "mdi:printer-3d-nozzle", domains=("bambu_lab",)),
     View("ford", "ford-transit.html", "Transit", "mdi:van-utility", domains=("fordpass",)),
     View(
         "gruenbeck",
